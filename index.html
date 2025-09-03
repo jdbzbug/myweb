@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交易数据查询</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 14px;
+            margin: 10px;
+            background: #ffffff;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        h1 {
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2c3e50;
+            font-weight: 600;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h3 {
+            font-size: 16px;
+            margin: 0 0 12px 0;
+            color: #34495e;
+            font-weight: 600;
+        }
+        p {
+            font-size: 14px;
+            margin: 5px 0;
+            color: #5a6c7d;
+        }
+        .search-section {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+        }
+        .input-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .input-group label {
+            font-size: 14px;
+            min-width: 80px;
+            font-weight: 600;
+            color: #495057;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #74b9ff;
+            box-shadow: 0 0 0 3px rgba(116, 185, 255, 0.1);
+        }
+        .search-btn {
+            background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 184, 148, 0.3);
+        }
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 184, 148, 0.4);
+        }
+        .search-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .loading {
+            color: #0984e3;
+            font-style: italic;
+            font-weight: 500;
+        }
+        .error {
+            color: #e17055;
+            font-weight: 600;
+        }
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+            align-items: center;
+        }
+        .btn {
+            font-size: 14px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+            color: white;
+            width: 100%;
+            max-width: 280px;
+            text-align: center;
+            white-space: nowrap;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 184, 148, 0.3);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 184, 148, 0.4);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #00b894 0%, #00a085 100%);
+            box-shadow: 0 4px 12px rgba(0, 184, 148, 0.3);
+        }
+        .btn-secondary:hover {
+            box-shadow: 0 6px 20px rgba(0, 184, 148, 0.4);
+        }
+        .result-box {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            font-size: 14px;
+            display: none;
+            word-wrap: break-word;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+        }
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 600px;
+            table-layout: fixed;
+            background: white;
+        }
+        th, td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        th:nth-child(1), td:nth-child(1) {
+            width: 60px;
+            text-align: center;
+        }
+        th:nth-child(2), td:nth-child(2) {
+            width: 45%;
+            min-width: 150px;
+        }
+        th:nth-child(3), td:nth-child(3) {
+            width: 45%;
+            min-width: 120px;
+            text-align: right;
+        }
+        th {
+            background: linear-gradient(135deg, #2d3436 0%, #636e72 100%);
+            font-weight: 600;
+            color: white;
+            position: sticky;
+            top: 0;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        tr:hover {
+            background: linear-gradient(135deg, #dfe6e9 0%, #b2bec3 100%);
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+        .timestamp {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #495057;
+        }
+        .volume {
+            font-family: 'Courier New', monospace;
+            text-align: right;
+            font-size: 13px;
+            color: #495057;
+            font-weight: 600;
+        }
+        
+        #alphaIdDisplay {
+            background: linear-gradient(135deg, #81ecec 0%, #74b9ff 100%);
+            border: 1px solid #74b9ff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        /* 手机端优化 */
+        @media (max-width: 768px) {
+            body {
+                margin: 5px;
+                font-size: 14px;
+            }
+            .container {
+                padding: 15px;
+            }
+            h1 {
+                font-size: 20px;
+                margin-bottom: 15px;
+            }
+            h3 {
+                font-size: 14px;
+            }
+            p {
+                font-size: 14px;
+            }
+            .input-group {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+            .input-group label {
+                min-width: auto;
+            }
+            .button-group {
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 20px;
+            }
+            .btn {
+                font-size: 14px;
+                padding: 12px 24px;
+                width: 100%;
+                max-width: none;
+            }
+            table {
+                font-size: 12px;
+                min-width: 100%;
+                width: 100%;
+            }
+            th, td {
+                padding: 8px 4px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            th:nth-child(1), td:nth-child(1) {
+                width: 50px;
+                font-size: 11px;
+            }
+            th:nth-child(2), td:nth-child(2) {
+                width: 50%;
+                min-width: 140px;
+                font-size: 11px;
+            }
+            th:nth-child(3), td:nth-child(3) {
+                width: 40%;
+                min-width: 100px;
+                font-size: 11px;
+                text-align: right;
+            }
+            .timestamp {
+                font-size: 11px;
+            }
+            .volume {
+                font-size: 11px;
+            }
+            .result-box {
+                font-size: 14px;
+            }
+        }
+        
+        /* 超小屏幕优化 */
+        @media (max-width: 480px) {
+            body {
+                font-size: 14px;
+            }
+            .container {
+                padding: 12px;
+            }
+            h1 {
+                font-size: 18px;
+            }
+            h3 {
+                font-size: 14px;
+            }
+            p {
+                font-size: 14px;
+            }
+            .btn {
+                font-size: 14px;
+                padding: 10px 8px;
+            }
+            table {
+                font-size: 11px;
+                min-width: 100%;
+                width: 100%;
+            }
+            th, td {
+                padding: 6px 3px;
+                font-size: 11px;
+                white-space: nowrap;
+            }
+            th:nth-child(1), td:nth-child(1) {
+                width: 40px;
+                font-size: 10px;
+            }
+            th:nth-child(2), td:nth-child(2) {
+                width: 55%;
+                min-width: 120px;
+                font-size: 10px;
+            }
+            th:nth-child(3), td:nth-child(3) {
+                width: 40%;
+                min-width: 90px;
+                font-size: 10px;
+                text-align: right;
+            }
+            .timestamp {
+                font-size: 10px;
+            }
+            .volume {
+                font-size: 10px;
+            }
+            .result-box {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>交易数据查询</h1>
+        
+        <!-- 代币查询区域 -->
+        <div class="search-section">
+            <div class="input-group">
+                <label for="tokenSymbol">代币符号:</label>
+                <input type="text" id="tokenSymbol" placeholder="请输入代币符号，如：BTC" />
+                <button class="search-btn" onclick="searchToken()" id="searchBtn">查询数据</button>
+            </div>
+            <div id="searchStatus"></div>
+            <div id="alphaIdDisplay" style="display: none; margin-top: 10px; padding: 10px; background-color: #e7f3ff; border: 1px solid #b3d9ff; border-radius: 4px;">
+                <strong>AlphaId:</strong> <span id="alphaIdValue"></span>
+            </div>
+        </div>
+        
+        <div class="button-group">
+            <button class="btn" onclick="calculate24HourVolume()">计算最后24小时交易量</button>
+            <button class="btn" onclick="calculateMorningVolume()">计算早上8点后交易量</button>
+        </div>
+        
+        <div id="resultBox" class="result-box">
+            <div id="resultContent"></div>
+        </div>
+        
+        <div class="table-container">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>时间戳</th>
+                        <th>报价资产成交量</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- 数据将通过JavaScript动态加载 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // 原始数据
+        let rawData = [];
+
+        // 将时间戳转换为可读格式
+        function formatTimestamp(timestamp) {
+            const date = new Date(parseInt(timestamp));
+            return date.toLocaleString('zh-CN');
+        }
+
+        // 格式化数字
+        function formatNumber(num) {
+            return parseFloat(num).toLocaleString('zh-CN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 8
+            });
+        }
+
+        // 显示搜索状态
+        function showSearchStatus(message, isError = false) {
+            const statusDiv = document.getElementById('searchStatus');
+            statusDiv.innerHTML = `<p class="${isError ? 'error' : 'loading'}">${message}</p>`;
+        }
+
+        // 清除搜索状态
+        function clearSearchStatus() {
+            const statusDiv = document.getElementById('searchStatus');
+            statusDiv.innerHTML = '';
+        }
+
+        // 显示alphaId
+        function showAlphaId(alphaId) {
+            const alphaIdDisplay = document.getElementById('alphaIdDisplay');
+            const alphaIdValue = document.getElementById('alphaIdValue');
+            
+            if (alphaId) {
+                alphaIdValue.textContent = alphaId;
+                alphaIdDisplay.style.display = 'block';
+            } else {
+                alphaIdDisplay.style.display = 'none';
+            }
+        }
+
+        // 隐藏alphaId显示
+        function hideAlphaId() {
+            const alphaIdDisplay = document.getElementById('alphaIdDisplay');
+            alphaIdDisplay.style.display = 'none';
+        }
+
+        // 搜索代币数据
+        async function searchToken() {
+            const tokenSymbol = document.getElementById('tokenSymbol').value.trim().toUpperCase();
+            const searchBtn = document.getElementById('searchBtn');
+            
+            if (!tokenSymbol) {
+                showSearchStatus('请输入代币符号', true);
+                return;
+            }
+            
+            // 禁用按钮并显示加载状态
+            searchBtn.disabled = true;
+            showSearchStatus('正在查询代币信息...');
+            hideAlphaId(); // 隐藏之前的alphaId显示
+            
+            let tokenListData = null;
+            let klineData = null;
+            let alphaId = null;
+            
+            try {
+                // 第一步：获取代币列表，查找alphaId
+                const tokenListResponse = await fetch('https://www.binance.com/bapi/defi/v1/public/wallet-direct/buw/wallet/cex/alpha/all/token/list');
+                
+                if (!tokenListResponse.ok) {
+                    throw new Error(`获取代币列表失败: ${tokenListResponse.status}`);
+                }
+                
+                tokenListData = await tokenListResponse.json();
+                
+                // 查找匹配的代币
+                if (tokenListData.data && Array.isArray(tokenListData.data)) {
+                    const token = tokenListData.data.find(item => 
+                        item.symbol && item.symbol.toUpperCase() === tokenSymbol
+                    );
+                    
+                    if (token && token.alphaId) {
+                        alphaId = token.alphaId;
+                        showAlphaId(alphaId); // 显示找到的alphaId
+                    }
+                }
+                
+                if (!alphaId) {
+                    throw new Error(`未找到代币符号 "${tokenSymbol}" 对应的alphaId`);
+                }
+                
+                showSearchStatus(`找到代币 ${tokenSymbol}，正在获取K线数据...`);
+                
+                // 第二步：使用alphaId获取K线数据
+                const klineUrl = `https://www.binance.com/bapi/defi/v1/public/alpha-trade/klines?interval=1h&limit=28&symbol=${alphaId}USDT`;
+                const klineResponse = await fetch(klineUrl);
+                
+                if (!klineResponse.ok) {
+                    throw new Error(`获取K线数据失败: ${klineResponse.status}`);
+                }
+                
+                klineData = await klineResponse.json();
+                
+                if (klineData.data && Array.isArray(klineData.data)) {
+                    // 更新rawData
+                    rawData = klineData.data;
+                    
+                    // 重新渲染表格
+                    renderTable();
+                    
+                    showSearchStatus(`成功获取 ${tokenSymbol} 的交易数据，共 ${rawData.length} 条记录`);
+                    
+                    // 3秒后清除状态信息
+                    setTimeout(clearSearchStatus, 3000);
+                } else {
+                    throw new Error('返回的K线数据格式不正确');
+                }
+                
+            } catch (error) {
+                console.error('查询失败:', error);
+                showSearchStatus(`查询失败: ${error.message}`, true);
+                hideAlphaId(); // 查询失败时隐藏alphaId显示
+            } finally {
+                // 重新启用按钮
+                searchBtn.disabled = false;
+            }
+        }
+
+        // 监听回车键
+        document.getElementById('tokenSymbol').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchToken();
+            }
+        });
+
+        // 显示结果
+        function showResult(content) {
+            const resultBox = document.getElementById('resultBox');
+            const resultContent = document.getElementById('resultContent');
+            resultContent.innerHTML = content;
+            resultBox.style.display = 'block';
+        }
+
+        // 计算最后24小时的交易量
+        function calculate24HourVolume() {
+            const now = Date.now();
+            const twentyFourHoursAgo = now - (24 * 60 * 60 * 1000);
+            
+            let totalVolume = 0;
+            let count = 0;
+            
+            rawData.forEach(item => {
+                const timestamp = parseInt(item[0]);
+                if (timestamp >= twentyFourHoursAgo) {
+                    totalVolume += parseFloat(item[7]); // 第8个字段（索引7）
+                    count++;
+                }
+            });
+            
+            const result = `
+                <h3>最后24小时交易量统计</h3>
+                <p><strong>时间范围：</strong>${new Date(twentyFourHoursAgo).toLocaleString('zh-CN')} 至 ${new Date(now).toLocaleString('zh-CN')}</p>
+                <p><strong>符合条件的记录数：</strong>${count} 条</p>
+                <p><strong>总交易量：</strong>${formatNumber(totalVolume)}</p>
+            `;
+            
+            showResult(result);
+        }
+
+        // 计算早上8点后交易量
+        function calculateMorningVolume() {
+            const now = new Date();
+            const today8AM = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0, 0);
+            
+            let totalVolume = 0;
+            let count = 0;
+            
+            rawData.forEach(item => {
+                const timestamp = parseInt(item[0]);
+                if (timestamp >= today8AM.getTime()) {
+                    totalVolume += parseFloat(item[7]); // 第8个元素（索引7）是报价资产成交量
+                    count++;
+                }
+            });
+            
+            const result = `
+                <h3>早上8点后交易量统计</h3>
+                <p><strong>时间范围：</strong>${today8AM.toLocaleString('zh-CN')} 至 ${now.toLocaleString('zh-CN')}</p>
+                <p><strong>符合条件的记录数：</strong>${count} 条</p>
+                <p><strong>总交易量：</strong>${formatNumber(totalVolume)}</p>
+            `;
+            
+            showResult(result);
+        }
+
+        // 渲染表格
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            
+            // 清空现有数据
+            tableBody.innerHTML = '';
+            
+            rawData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                
+                // 序号
+                const indexCell = document.createElement('td');
+                indexCell.textContent = index + 1;
+                row.appendChild(indexCell);
+                
+                // 时间戳
+                const timestampCell = document.createElement('td');
+                timestampCell.className = 'timestamp';
+                timestampCell.textContent = formatTimestamp(item[0]);
+                row.appendChild(timestampCell);
+                
+                // 报价资产成交量（第8个元素，索引7）
+                const volumeCell = document.createElement('td');
+                volumeCell.className = 'volume';
+                volumeCell.textContent = formatNumber(item[7]);
+                row.appendChild(volumeCell);
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 可以在这里添加初始化代码
+            console.log('页面加载完成');
+        });
+    </script>
+</body>
+</html>
